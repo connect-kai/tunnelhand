@@ -1,5 +1,9 @@
 # Changes
 
+## 1.0.1
+
+Nothing changes in how the app works. This release checks that installed copies update themselves.
+
 ## 1.0.0
 
 The first release.

@@ -1,6 +1,6 @@
 [package]
 name = "tunnelhand"
-version = "1.0.0"
+version = "1.0.1"
 edition = "2024"
 license = "MIT"
 description = "Keeps the MCP servers on your Mac connected to ChatGPT, from the menu bar"
