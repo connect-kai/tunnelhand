@@ -2,3 +2,4 @@ target/
 .nsh/
 *.secret
 .DS_Store
+dist/

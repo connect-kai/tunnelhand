@@ -8,7 +8,11 @@
   "theme": "src/theme.json",
   "singleInstance": true,
   "macos": { "activationPolicy": "accessory" },
-  "updater": { "github": "connect-kai/tunnelhand" },
+  "assets": ["licences"],
+  "updater": {
+    "github": "connect-kai/tunnelhand",
+    "publicKey": "L8l11gyC6O8tKlujPtxgnqaQN6lhxoUGQFji+Sk7dtc="
+  },
   "capabilities": {
     "windows": { "kinds": ["normal", "popup"] },
     "application": true,

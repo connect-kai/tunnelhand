@@ -318,6 +318,12 @@ impl Engine {
                     }
                 }
                 self.remove_missing(&config);
+                // After an update macOS asks whether this app may read its Keychain item. Better at
+                // once than when a connection drops and nobody is there to answer.
+                if self.config.tunnels.is_empty() && config.tunnels.iter().any(|t| t.on) {
+                    let vault = self.vault.clone();
+                    std::thread::spawn(move || vault.get(""));
+                }
                 self.config = *config;
                 if chosen {
                     self.take(Order::Look);

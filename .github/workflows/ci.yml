@@ -1,0 +1,55 @@
+name: ci
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  check:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo fmt --check
+      - run: cargo clippy --locked --all-targets -- -D warnings
+      - run: cargo test --locked
+      - run: scripts/licences.py --check
+
+  # The real app with the real tunnel client, and a stand-in for OpenAI's service.
+  journeys:
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - uses: native-shell/setup-nsh@v1
+        with:
+          version: 0.11.1
+      - uses: Swatinem/rust-cache@v2
+        with:
+          cache-directories: .nsh
+      - run: brew install openai/tools/tunnel-client
+      - run: python3 tests/run.py
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: screens
+          path: /tmp/tunnelhand-test/*.png
+
+  package:
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - uses: native-shell/setup-nsh@v1
+        with:
+          version: 0.11.1
+      - run: rustup target add x86_64-apple-darwin
+      - uses: Swatinem/rust-cache@v2
+        with:
+          cache-directories: .nsh
+      - run: scripts/package.sh
+      - run: test "$(lipo -archs dist/Tunnelhand.app/Contents/MacOS/Tunnelhand)" = "x86_64 arm64"
