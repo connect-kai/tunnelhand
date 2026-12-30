@@ -50,6 +50,11 @@ def clients():
     return [line for line in listed.splitlines() if box in line and "tunnel-client" in line and " run " in line]
 
 
+def stop_clients():
+    for line in clients():
+        subprocess.run(["kill", line.split()[0]])
+
+
 def check(ok, words):
     print(f"   {'ok ' if ok else 'BAD'} {words}", flush=True)
     if not ok:
@@ -108,6 +113,11 @@ try:
     for file, host in [("app", ["--target", "macos", "--headless"]), ("away", [])]:
         if only and file != only:
             continue
+        # Nothing of the file before.
+        stop_clients()
+        for name in ["state", "config", "data"]:
+            shutil.rmtree(f"{box}/{name}")
+            os.makedirs(f"{box}/{name}")
         test = subprocess.Popen(["nsh", "test", *host, *given, f"tests/{file}.test.ts"],
                                 cwd=os.path.dirname(HERE), env=env, text=True,
                                 stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
@@ -117,8 +127,7 @@ try:
                 do(line[4:].strip())
         code |= test.wait()
 finally:
-    for line in clients():
-        subprocess.run(["kill", line.split()[0]])
+    stop_clients()
     for process in running.values():
         process.kill()
     forget()
