@@ -3,7 +3,7 @@
   "cssVars": {
     "theme": {
       "radius": "0.625rem",
-      "font-sans": "Inter Variable",
+      "font-sans": "Inter",
       "font-heading": "Geist",
       "button-radius": "10px",
       "button-height-sm": "32px",

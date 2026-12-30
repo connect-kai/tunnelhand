@@ -52,6 +52,19 @@ fn home() -> (PathBuf, String) {
     (folder, "Tunnelhand".to_owned())
 }
 
+/// `nsh test --headless` has no menu bar, so there a key opens the panel, and it is open from the
+/// start.
+fn under_test() -> bool {
+    cfg!(debug_assertions) && std::env::var_os("TUNNELHAND_DATA").is_some()
+}
+
+/// The key that opens the panel in tests. For the content of a window.
+fn panel_key(model: Model) {
+    if under_test() {
+        on_key("ctrl+alt+p", move |_: &_| model.panel.set(true));
+    }
+}
+
 #[component]
 pub fn App() -> impl IntoElement {
     // It lives in the menu bar, with or without a window.
@@ -89,9 +102,7 @@ pub fn App() -> impl IntoElement {
     });
 
     effect(move || {
-        let online = network().online();
-        model.online.set(online);
-        model.order(Order::Online(online));
+        model.order(Order::Online(model.online.get()));
     });
     let woken = Cell::new(wake_count());
     effect(move || {
@@ -122,6 +133,8 @@ pub fn App() -> impl IntoElement {
     on_quit_request(move || model.quit());
     if fresh {
         model.open_adding(Step::Hello);
+    } else if under_test() {
+        model.panel.set(true);
     }
     view()
         .child(panel::menu_bar_item(model))

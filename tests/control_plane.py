@@ -8,9 +8,10 @@ but `sk-refused`. Asked at /ctl it changes how it behaves:
 
     /ctl?refuse=1      every key is refused, 0 for none
     /ctl?ask=<tunnel>  sends the tunnel an MCP `initialize`
+    /ctl?kill=<alias>  ends the tunnel client that runs it, as a crash would
     /ctl               says what each tunnel did
 """
-import json, sys, threading, time
+import json, os, signal, sys, threading, time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlsplit
 
@@ -18,6 +19,14 @@ LOCK = threading.Condition()
 STATE = {"refuse": False}
 QUEUE, SEEN = {}, {}
 WAIT = 20
+
+
+def process(alias):
+    with open(os.path.join(os.environ["TUNNEL_CLIENT_STATE_DIR"], "processes.yaml")) as file:
+        found = json.load(file)
+    found = found.get("processes", found)
+    found = found if isinstance(found, list) else [{"alias": k, **v} for k, v in found.items()]
+    return next(p["pid"] for p in found if p.get("alias") == alias)
 
 
 def initialize():
@@ -91,6 +100,8 @@ class Handler(BaseHTTPRequestHandler):
             for tunnel in ask.get("ask", []):
                 QUEUE.setdefault(tunnel, []).append(initialize())
             LOCK.notify_all()
+        for alias in ask.get("kill", []):
+            os.kill(process(alias), signal.SIGKILL)
         self.answer(200, {**STATE, "tunnels": SEEN})
 
 

@@ -24,8 +24,9 @@ const CALM: Duration = Duration::from_secs(5);
 const BUSY: Duration = Duration::from_millis(700);
 /// A runtime that has not reached OpenAI by then is started again.
 const PATIENCE: Duration = Duration::from_secs(60);
-/// OpenAI answers an idle poll within 30 seconds, so after waking the first answer may take that.
-const WAKING: Duration = Duration::from_secs(45);
+/// After waking, a poll that was open before is mostly dead without knowing it. If nothing was heard
+/// by then, a new start is faster than waiting for it to give up.
+const WAKING: Duration = Duration::from_secs(10);
 /// Starts in a row that led nowhere before the user is told.
 const TRIES: u32 = 4;
 const KEPT_EVENTS: usize = 40;
@@ -184,8 +185,13 @@ impl Run {
         }
     }
 
-    fn arrived(&mut self) {
-        if self.live.phase != Phase::Connected {
+    /// It is connected; `uptime` is for how long the client runs.
+    fn arrived(&mut self, uptime: u64) {
+        // It ran before the app opened, so nothing happened now.
+        let taken_over = !self.again && self.tries == 0 && self.lost.is_none();
+        if self.live.phase != Phase::Connected && taken_over {
+            self.live.since = clock::now().saturating_sub(uptime);
+        } else if self.live.phase != Phase::Connected {
             let words = match self.lost.filter(|_| self.again) {
                 Some(lost) => {
                     let took = clock::span(lost.elapsed().as_secs().max(1));
@@ -584,7 +590,10 @@ impl Engine {
             _ => {
                 if let Ok(client) = client {
                     run.interrupted("");
-                    run.on_its_way([Doing, Waiting, Waiting]);
+                    // A failed one that is tried again stays failed until that worked.
+                    if run.live.phase != Phase::Failed {
+                        run.on_its_way([Doing, Waiting, Waiting]);
+                    }
                     run.working = true;
                     self.stop(tunnel, client);
                 }
@@ -645,7 +654,7 @@ impl Engine {
                     }
                 }
                 run.slept = None;
-                run.arrived();
+                run.arrived(seen.uptime);
                 run.live.checks = [Good, Good, Good];
             }
             Verdict::ServerDown(problem) => {
@@ -660,6 +669,9 @@ impl Engine {
                     run.replace = true;
                 }
             }
+            Verdict::Waiting
+                if run.live.phase == Phase::Failed
+                    && run.waiting.get_or_insert(now).elapsed() < Duration::from_secs(10) => {}
             Verdict::Waiting => {
                 run.interrupted(if self.online {
                     " after a break in the connection"
@@ -754,7 +766,7 @@ fn judge(seen: &Snapshot, tunnel: &Tunnel) -> Verdict {
             _ => Verdict::Waiting,
         };
     }
-    if tunnel.kind == Kind::Http && !seen.ready && seen.mcp == "failed" {
+    if tunnel.kind == Kind::Http && (seen.stuck || !seen.ready && seen.mcp == "failed") {
         return Verdict::ServerDown(Problem::new(Trouble::ServerSilent, tunnel.url.trim()));
     }
     if tunnel.kind == Kind::Command && seen.mcp == "failed" {
@@ -821,6 +833,23 @@ mod tests {
     }
 
     #[test]
+    fn a_web_server_that_was_not_there_at_the_start_is_said() {
+        let s = Snapshot {
+            polled: false,
+            stuck: true,
+            ..seen()
+        };
+        let t = Tunnel {
+            kind: Kind::Http,
+            ..Tunnel::default()
+        };
+        let Verdict::ServerDown(p) = judge(&s, &t) else {
+            panic!("it is down")
+        };
+        assert_eq!(p.trouble, Trouble::ServerSilent);
+    }
+
+    #[test]
     fn it_is_not_connected_before_openai_answered() {
         let s = Snapshot {
             polled: false,
@@ -841,12 +870,19 @@ mod tests {
             ..Run::default()
         };
         run.interrupted(" after this Mac woke up");
-        run.arrived();
+        run.arrived(0);
         assert_eq!(
             run.live.events[0].words,
             "Reconnected in 1 s after this Mac woke up"
         );
-        run.arrived();
+        run.arrived(0);
         assert_eq!(run.live.events.len(), 1);
+    }
+
+    #[test]
+    fn one_that_ran_already_is_connected_since_then() {
+        let mut run = Run::default();
+        run.arrived(3600);
+        assert!(run.live.events.is_empty() && clock::now() - run.live.since >= 3600);
     }
 }

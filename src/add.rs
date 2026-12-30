@@ -52,10 +52,11 @@ pub fn add_window(model: Model) -> impl IntoElement {
             let this = current_window();
             effect(move || {
                 model.calls.get();
-                this.focus();
+                let this = this.clone();
+                spawn(async move { this.focus() });
             });
+            crate::panel_key(model);
             on_key("mod+w", move |_: &_| model.adding.set(false));
-            on_key("mod+q", move |_: &_| model.quit());
             steps(model)
         })
 }
@@ -152,13 +153,13 @@ impl Add {
         // Found while the greeting is on screen.
         effect(move || {
             if model.found.with(|f| !f.is_empty()) {
-                model.step.set(Step::Import);
+                model.go(async move { model.step.set(Step::Import) });
             }
         });
         let asked = signal(false);
         effect(move || {
             if asked.get() && model.ready_client().is_some() {
-                model.step.set(Step::Tunnel);
+                model.go(async move { model.step.set(Step::Tunnel) });
             }
         });
         view()
@@ -300,9 +301,9 @@ impl Add {
                     "Bring in your tunnels"
                 },
                 if one {
-                    "Tunnelhand found the tunnel client and one tunnel on this Mac."
+                    "Tunnelhand found one tunnel on this Mac."
                 } else {
-                    "Tunnelhand found the tunnel client and these tunnels on this Mac."
+                    "Tunnelhand found these tunnels on this Mac."
                 },
             ))
             .children(rows)
@@ -451,7 +452,7 @@ impl Add {
         let live = model.live_of(id.clone());
         effect(move || {
             if live.with(|l| l.phase == Phase::Connected) {
-                model.step.set(Step::Done);
+                model.go(async move { model.step.set(Step::Done) });
             }
         });
         let problem = computed(move || live.with(|l| l.problem.clone()));
@@ -535,7 +536,7 @@ impl Add {
             )
             .child(head(
                 move || SharedString::from(format!("{} is ready", self.name())),
-                "Last step: in ChatGPT, add a connector and choose this tunnel.",
+                "Last step: add a connector for it in ChatGPT.",
             ))
             .child(
                 row()

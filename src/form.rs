@@ -11,6 +11,9 @@ use crate::{
     vault,
 };
 
+/// Side by side at the end of a row of fields.
+const TIGHT: &str = "w-6 -ml-0.5 px-0 rounded-[8px]";
+
 pub const NEW_KEY: &str = "new";
 
 /// A tunnel being filled in, with secrets that are not in Keychain yet.
@@ -130,8 +133,11 @@ pub fn text_field(
     let hint = hint.into_reactive();
     input()
         .size(ControlSize::Md)
-        .app_class(classes(&["w-full h-9 rounded-[10px] px-3", FIELD]))
-        .input_class(classes(&[if mono { MONO } else { BODY }]))
+        .app_class(classes(&[
+            "w-full h-9 rounded-[10px] px-3",
+            FIELD,
+            if mono { MONO } else { BODY },
+        ]))
         .cleanable(false)
         .auto_correct(false)
         .auto_capitalize(AutoCapitalize::None)
@@ -398,6 +404,8 @@ impl Form {
         finish::row()
             .gap(px(6.0))
             .mb(px(6.0))
+            // The two buttons stand closer, so that names have room.
+            .mr(px(-4.0))
             .child(finish::rest().child(text_field(
                 "Variable name",
                 "NAME",
@@ -426,24 +434,28 @@ impl Form {
                 } else {
                     ("Hide and keep in Keychain", "text-faint")
                 };
-                finish::icon_button(icons::LOCK, name, ink).on_press(move |_: &_| {
-                    // A hidden value is never shown again.
-                    change(&|v| {
-                        v.secret = !v.secret;
-                        if on {
-                            v.value.clear();
-                        }
-                    });
-                })
+                finish::icon_button(icons::LOCK, name, ink)
+                    .app_class(Some(TIGHT.into()))
+                    .on_press(move |_: &_| {
+                        // A hidden value is never shown again.
+                        change(&|v| {
+                            v.secret = !v.secret;
+                            if on {
+                                v.value.clear();
+                            }
+                        });
+                    })
             }))
             .child(
-                quiet_icon(icons::REMOVE, "Remove variable").on_press(move |_: &_| {
-                    draft.update(|d| {
-                        if at < d.tunnel.variables.len() {
-                            d.tunnel.variables.remove(at);
-                        }
-                    });
-                }),
+                quiet_icon(icons::REMOVE, "Remove variable")
+                    .app_class(Some(TIGHT.into()))
+                    .on_press(move |_: &_| {
+                        draft.update(|d| {
+                            if at < d.tunnel.variables.len() {
+                                d.tunnel.variables.remove(at);
+                            }
+                        });
+                    }),
             )
     }
 }

@@ -24,12 +24,14 @@ def serve(port):
             pass
 
         def do_GET(self):
-            self.send_response(405)
+            self.send_response(405 if self.path == "/mcp" else 404)
+            self.send_header("Content-Length", "2")
             self.end_headers()
+            self.wfile.write(b"{}")
 
         def do_POST(self):
-            call = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
-            said = answer(call)
+            body = self.rfile.read(int(self.headers.get("Content-Length") or 0))
+            said = answer(json.loads(body)) if body else None
             data = json.dumps(said).encode() if said else b""
             self.send_response(200 if said else 202)
             self.send_header("Content-Type", "application/json")

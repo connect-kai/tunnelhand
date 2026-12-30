@@ -300,7 +300,7 @@ pub fn chip(of: impl Fn() -> (Phase, String) + 'static) -> impl IntoElement {
     })
 }
 
-pub fn checks(live: Memo<Live>, online: Signal<bool>) -> View {
+pub fn checks(live: Memo<Live>, online: Memo<bool>) -> View {
     view().children((0..3).map(move |at| {
         dynamic(move || {
             let (check, said) = live.with(|l| (l.checks[at], words::check(at, l, online.get())));

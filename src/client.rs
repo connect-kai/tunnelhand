@@ -426,7 +426,8 @@ pub fn found() -> Vec<Found> {
             let process = processes.remove(&key).unwrap_or_default();
             let alias = if a.alias.is_empty() { key } else { a.alias };
             let mut tunnel = Tunnel {
-                name: if a.name.is_empty() {
+                // A tunnel that has no name at OpenAI is called by its ID.
+                name: if a.name.is_empty() || a.name == a.tunnel_id {
                     alias.clone()
                 } else {
                     a.name
@@ -475,8 +476,15 @@ fn rival(tunnel: &Tunnel) -> Option<String> {
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Snapshot {
     pub ready: bool,
-    /// The last poll OpenAI answered.
+    /// OpenAI took the key and knows the tunnel.
     pub polled: bool,
+    pub polling: bool,
+    /// Seconds since the client started.
+    pub uptime: u64,
+    /// The web server gave no answer when the client started, and it never asks OpenAI for work
+    /// after that.
+    pub stuck: bool,
+    /// The last poll OpenAI answered.
     pub last_success: String,
     /// Polls that failed since then.
     pub failures: u64,
@@ -517,7 +525,16 @@ pub fn health(alias: &str) -> Health {
         Err(None) => Health::Down,
         Err(Some(())) => Health::Silent,
         Ok(body) => match serde_json::from_str::<Value>(&body) {
-            Ok(v) if v.get("components").is_some() => Health::Up(read(&v)),
+            Ok(v) if v.get("components").is_some() => {
+                let mut seen = read(&v);
+                // The first poll is answered when there is something to do, up to half a minute
+                // later. The client signs in with the same key before that, and its log says so.
+                if !seen.polled && seen.polling && seen.failures == 0 {
+                    let id = v["runtime"]["instance_id"].as_str().unwrap_or_default();
+                    seen.polled = crate::logs::signed_in(&log_file(alias), id);
+                }
+                Health::Up(seen)
+            }
             // Something else has that port now.
             _ => Health::Down,
         },
@@ -555,6 +572,9 @@ fn read(v: &Value) -> Snapshot {
     Snapshot {
         ready: v["ready"].as_bool().unwrap_or(false),
         polled: poll["details"]["last_success"].is_string(),
+        uptime: v["runtime"]["uptime_seconds"].as_f64().unwrap_or(0.0) as u64,
+        polling: poll["state"] == "polling",
+        stuck: poll["state"] == "starting" && v["components"]["oauth"]["state"] == "failed",
         last_success: text(&poll["details"]["last_success"]),
         failures: poll["details"]["consecutive_failures"]
             .as_u64()

@@ -50,10 +50,11 @@ pub fn settings_window(model: Model) -> impl IntoElement {
             let this = current_window();
             effect(move || {
                 model.calls.get();
-                this.focus();
+                let this = this.clone();
+                spawn(async move { this.focus() });
             });
+            crate::panel_key(model);
             on_key("mod+w", move |_: &_| model.settings.set(false));
-            on_key("mod+q", move |_: &_| model.quit());
             settings(model)
         })
 }

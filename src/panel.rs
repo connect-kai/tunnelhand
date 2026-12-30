@@ -157,7 +157,6 @@ fn panel_window(
             on_key("mod+,", move |_: &_| {
                 model.open_settings(Place::General, Tab::Setup)
             });
-            on_key("mod+q", move |_: &_| model.quit());
             let page = signal(None::<String>);
             let any = computed(move || model.config.with(|c| !c.tunnels.is_empty()));
             view()

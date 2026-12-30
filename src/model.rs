@@ -51,7 +51,7 @@ pub struct Model {
     pub found: Signal<Vec<Found>>,
     /// Counts the answers, as nothing found is one too.
     pub finds: Signal<u32>,
-    pub online: Signal<bool>,
+    pub online: Memo<bool>,
     pub update: Signal<Update>,
 
     pub settings: Signal<bool>,
@@ -75,7 +75,7 @@ impl Model {
             client: signal(client::State::Looking),
             found: signal(Vec::new()),
             finds: signal(0),
-            online: signal(true),
+            online: computed(|| network().online()),
             update: signal(Update::default()),
             settings: signal(false),
             place: signal(Place::default()),
