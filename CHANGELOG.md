@@ -1,5 +1,9 @@
 # Changes
 
+## 1.0.3
+
+- Links to OpenAI and ChatGPT open in your browser: "Open tunnels", "Create a key" and "Open ChatGPT" did nothing before
+
 ## 1.0.2
 
 - A tunnel that belongs to both an organisation and a workspace connects again. Tunnels brought in from `tunnel-client` often do, and stayed at "Reconnecting" once they had to start
