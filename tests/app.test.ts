@@ -108,9 +108,10 @@ test("what breaks comes back by itself", async () => {
   await app.waitFor("text:Reconnecting", LONG);
   await shoot(app, "10-reconnecting", "panel");
   await world(app, "service up");
-  await app.waitFor("text:2 connected", LONG);
+  // The client tries again after up to 10 s, and its first answer may take 30 s more.
+  await app.waitFor("text:2 connected", { timeout: 90000 });
   await world(app, "clients 2");
-}, 180000);
+}, 260000);
 
 test("a refused key says so, and trying again helps", async () => {
   const app = await open("..");
