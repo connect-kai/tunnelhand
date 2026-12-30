@@ -96,8 +96,10 @@ def do(what):
     elif verb == "fresh":
         # Another build of the app has to make the item itself, or macOS asks before it may read it.
         forget()
-        shutil.rmtree(f"{box}/data")
-        os.makedirs(f"{box}/data")
+        stop_clients()
+        for name in ["state", "data"]:
+            shutil.rmtree(f"{box}/{name}")
+            os.makedirs(f"{box}/{name}")
     else:
         sys.exit(f"unknown: {what}")
 

@@ -1,5 +1,10 @@
 # Changes
 
+## 1.0.2
+
+- A tunnel that belongs to both an organisation and a workspace connects again. Tunnels brought in from `tunnel-client` often do, and stayed at "Reconnecting" once they had to start
+- "Copy", "Copy a report" and "Copy tunnel ID" copy
+
 ## 1.0.1
 
 Nothing changes in how the app works. This release checks that installed copies update themselves.

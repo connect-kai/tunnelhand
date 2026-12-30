@@ -1,5 +1,5 @@
 // Sleep and a lost network, which only NSH's own headless host can play.
-import { open, test } from "nsh/test";
+import { expect, open, test } from "nsh/test";
 
 const LONG = { timeout: 40000 };
 
@@ -14,6 +14,12 @@ test("after waking and after a network loss it connects again", async () => {
   await app.press("role:button[Bring it in]");
   await app.waitFor("text:1 connected", LONG);
   console.log("do: clients 1");
+  // Here, since this clipboard isn't the Mac's own.
+  await app.press("role:button[by-hand, details]");
+  await app.press("text:Tunnel ID");
+  await app.waitUntil(() => app.clipboard() === `tunnel_${"e".repeat(32)}`);
+  expect(app.clipboard()).toBe(`tunnel_${"e".repeat(32)}`);
+  await app.press("role:button[Back]");
   await app.wake();
   await app.waitFor("text:Reconnecting", LONG);
   await app.waitFor("text:1 connected", LONG);

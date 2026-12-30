@@ -187,11 +187,16 @@ test("a tunnel set up by hand is found and taken as it runs", async () => {
   console.log("do: add-elsewhere");
   await new Promise((done) => setTimeout(done, 4000));
   const app = await open("..");
-  await app.waitFor("text:Bring in your tunnels", LONG);
+  await app.waitFor("text:Bring in your tunnel", LONG);
   await app.type("label:New runtime key", "sk-good-key-1234");
   await shoot(app, "22-import", "add");
-  await app.press("role:button[Bring them in]");
-  await panel(app).catch(() => {});
-  await app.wait(1500);
+  await app.press("role:button[Bring it in]");
+  await app.wait(3000);
   await world(app, "clients 1");
-}, 60000);
+  // OpenAI says both an organisation and a workspace own it; it has to start with that too. No
+  // window is open now, so what runs is looked at; away.test.ts reads what the panel says.
+  await world(app, "ctl kill=by-hand");
+  await world(app, "clients 0");
+  await app.wait(12000);
+  await world(app, "clients 1");
+}, 120000);

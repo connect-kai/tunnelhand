@@ -73,8 +73,8 @@ class Handler(BaseHTTPRequestHandler):
         if parts[-1] == "response":
             seen["answers"].append(json.loads(body or b"{}"))
             return self.answer(200, {"status": "ok"})
-        self.answer(200, {"id": tunnel, "name": tunnel, "description": "", "organization_ids": [],
-                          "workspace_ids": []})
+        self.answer(200, {"id": tunnel, "name": tunnel, "description": "",
+                          "organization_ids": ["org-one"], "workspace_ids": ["ws-one"]})
 
     do_GET = do_POST = handle_any
 

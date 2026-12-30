@@ -1,7 +1,7 @@
 {
   "name": "Tunnelhand",
   "id": "io.github.connect-kai.tunnelhand",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "icon": "assets/icon.svg",
   "rust": ".",
   "root": "App",
@@ -16,6 +16,7 @@
   "capabilities": {
     "windows": { "kinds": ["normal", "popup"] },
     "application": true,
-    "notifications": true
+    "notifications": true,
+    "clipboard": true
   }
 }

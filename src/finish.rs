@@ -190,7 +190,10 @@ pub fn copies(name: &'static str, words: impl Fn() -> String + 'static) -> Butto
 
 pub fn copy(words: String, done: Signal<bool>) {
     spawn(async move {
-        let _ = set_clipboard_text(words).await;
+        if set_clipboard_text(words).await == ClipboardWrite::Failed {
+            log::warn!("the clipboard did not take it");
+            return;
+        }
         done.set(true);
         timer(std::time::Duration::from_millis(1400)).await;
         done.try_set(false);

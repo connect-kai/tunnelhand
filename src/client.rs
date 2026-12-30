@@ -697,6 +697,17 @@ fn ask(client: &Client, words: &[&str], more: &[(String, String)]) -> Result<Val
     }
 }
 
+/// Whose tunnel it is. A tunnel can belong to both, but the client refuses to be told both; like the
+/// client itself, this names the organisation first.
+fn owner(tunnel: &Tunnel) -> Option<[&str; 2]> {
+    [
+        ["--organization-id", tunnel.organisation.trim()],
+        ["--workspace-id", tunnel.workspace.trim()],
+    ]
+    .into_iter()
+    .find(|[_, id]| !id.is_empty())
+}
+
 /// Starts the runtime of `tunnel`, or finds it running.
 pub fn connect(
     client: &Client,
@@ -730,14 +741,7 @@ pub fn connect(
             words.extend(["--mcp-command", &line]);
         }
     }
-    for (flag, id) in [
-        ("--workspace-id", tunnel.workspace.trim()),
-        ("--organization-id", tunnel.organisation.trim()),
-    ] {
-        if !id.is_empty() {
-            words.extend([flag, id]);
-        }
-    }
+    words.extend(owner(tunnel).into_iter().flatten());
     trim_log(&tunnel.alias);
     let mut more = variables;
     more.push((KEY_NAME.to_owned(), key.to_owned()));
@@ -832,6 +836,16 @@ mod tests {
         // What a tunnel is given itself still counts.
         c.env("CONTROL_PLANE_API_KEY", "its own");
         assert!(!gone(&c, "CONTROL_PLANE_API_KEY"));
+    }
+
+    #[test]
+    fn the_client_is_told_one_owner() {
+        let mut t = Tunnel::default();
+        assert_eq!(owner(&t), None);
+        t.workspace = "ws".into();
+        assert_eq!(owner(&t), Some(["--workspace-id", "ws"]));
+        t.organisation = "org".into();
+        assert_eq!(owner(&t), Some(["--organization-id", "org"]));
     }
 
     #[test]
